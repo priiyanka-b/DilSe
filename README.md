@@ -2,26 +2,17 @@
 
 A proof-of-concept digital twin for cardiovascular risk. It reads a patient's clinic ECG to set their risk, watches their daily wearable readings against their own usual range, and tells the doctor every morning who needs attention today and why.
 
-Submission for the **Happiest Health Digital Twin Challenge 2026** (Unstop).
+A solo project, built end to end: data pipeline, model, monitoring logic and doctor-facing app.
 
 | | |
 |---|---|
-| Demo video (YouTube, 15 min) | **https://youtu.be/ZOX2IBtFGZE** |
+| Walkthrough video (YouTube) | **https://youtu.be/ZOX2IBtFGZE** |
 | Live demo (no installation) | **https://dilse.streamlit.app** |
 | Code | https://github.com/priiyanka-b/dilse |
-| Presentation | [docs/presentation.pdf](docs/presentation.pdf) |
 | Architecture diagram | [docs/architecture.pdf](docs/architecture.pdf) |
 | Decision log (every design choice, with options and reasons) | [DECISIONS.md](DECISIONS.md) |
 
 ---
-
-## Team details
-
-| | |
-|---|---|
-| Team name | **One Fold** |
-| Team members | **Priyanka Bharwani** (solo entry) |
-| College | **Parul University** |
 
 ## Project title
 
@@ -31,7 +22,7 @@ Submission for the **Happiest Health Digital Twin Challenge 2026** (Unstop).
 
 Cardiovascular disease is a leading cause of death in India. Most patients with a heart condition are seen only at occasional clinic visits: an ECG is recorded, and then there is no information until the next visit. Meanwhile, consumer wearables record resting heart rate, heart-rate variability (HRV), sleep and activity every day. Nobody can watch thousands of patients' daily readings by hand, and a fixed population threshold (for example "resting heart rate above 100") ignores that each person has their own normal.
 
-The challenge asks for a working model that fuses **static clinical data** with a **continuous wearable stream** and flags an adverse event or high-risk anomaly, shown on a doctor-facing dashboard, using anonymised, open-source or synthetic data.
+The goal here is a working model that fuses **static clinical data** with a **continuous wearable stream** and flags an adverse event or high-risk anomaly, shown on a doctor-facing dashboard, using anonymised, open-source or synthetic data.
 
 ## Healthcare use case
 
@@ -197,7 +188,7 @@ All random steps use fixed seeds. The monitor, twin and checks reproduced exactl
 ├── *.py                      pipeline scripts (table above) and dashboard.py
 ├── .streamlit/config.toml    dashboard theme
 ├── tests/test_integrity.py   13 pytest integrity checks
-├── docs/                     architecture diagram, presentation, video script
+├── docs/                     architecture diagram, screenshots, data-flow diagram
 ├── data/processed/           test/validation metadata and simulated wearable data (raw data not included)
 └── outputs/
     ├── models/               the 4 cross-fitted CNNs (+ single-model experiments)
