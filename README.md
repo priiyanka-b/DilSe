@@ -6,11 +6,9 @@ A solo project, built end to end: data pipeline, model, monitoring logic and doc
 
 | | |
 |---|---|
-| Walkthrough video (YouTube) | **https://youtu.be/ZOX2IBtFGZE** |
 | Live demo (no installation) | **https://dilse.streamlit.app** |
 | Code | https://github.com/priiyanka-b/dilse |
 | Architecture diagram | [docs/architecture.pdf](docs/architecture.pdf) |
-| Decision log (every design choice, with options and reasons) | [DECISIONS.md](DECISIONS.md) |
 
 ---
 
@@ -48,9 +46,9 @@ The tool supports triage. It gives no diagnosis and no treatment advice.
 
 1. **ECG model.** A 1-D convolutional neural network reads the raw 12-lead ECG and outputs P(abnormal ECG). Four copies trained on different patient groups are averaged (the final risk score). High risk = score ≥ 0.511, the cut-off giving 90% specificity on validation.
 2. **Personal-baseline monitor.** For each daily reading: z = direction × (value − median) / (1.4826 × MAD), with the median and MAD (median absolute deviation) taken over the 28 days ending 8 days earlier. Heart rate rising, and HRV, sleep or steps falling, count as unhealthy. The four z values are averaged and smoothed over 3 days. An alarm needs the score above a threshold on k consecutive days.
-   - **Learning twin (days 0–34, D-24).** The 28-day baseline leaves each patient unmonitored for their first 35 days. So on day 0 the twin starts from population values for people like this patient (resting HR by sex, HRV, sleep, steps), and every new day of their own data pulls its estimate towards their personal normal: the expected range starts wide and narrows (Bayesian shrinkage with an AR(1) effective sample size). From day 35 the locked monitor takes over, unchanged. The dashboard shows how much the twin already "knows" each patient (0% on day 0, about 80% by day 20).
+   - **Learning twin (days 0–34).** The 28-day baseline leaves each patient unmonitored for their first 35 days. So on day 0 the twin starts from population values for people like this patient (resting HR by sex, HRV, sleep, steps), and every new day of their own data pulls its estimate towards their personal normal: the expected range starts wide and narrows (Bayesian shrinkage with an AR(1) effective sample size). From day 35 the locked monitor takes over, unchanged. The dashboard shows how much the twin already "knows" each patient (0% on day 0, about 80% by day 20).
 3. **Twin (fusion of the two streams).** The ECG risk tier sets the monitor's sensitivity. Total false alarms stay at 0.5 per patient-month, but a high-risk patient is allowed twice as many as a low-risk one. Low-risk setting: threshold 0.70, k = 4. High-risk setting: threshold 0.55, k = 3. Daily status: high risk and alarm = **Critical**; high risk or alarm = **Concern**; otherwise **Stable**. (The code names these states ESCALATE, WATCH and STABLE.)
-4. **DilSe app for the doctor** ("dil se", Hindi for "from the heart") (Streamlit, D-25). A morning **worklist** with status counts, "new today" badges, a 14-day heart-rate trend per patient, what changed and a **suggested next step** (Critical: contact within 24 h; Concern: review or check in within 3 days; Stable: routine; triage only, no treatment advice). A **patient page** with a one-line summary, the twin's profile of the patient (ECG risk, how much the twin has learned, alert setting, today against usual), trends with the usual range, status history and events, the 12-lead ECG with optional saliency shading, **mark as reviewed** with a note, and a one-page **PDF summary**. A **How it works** page explains the status, results and limits.
+4. **DilSe app for the doctor** ("dil se", Hindi for "from the heart") (Streamlit). A morning **worklist** with status counts, "new today" badges, a 14-day heart-rate trend per patient, what changed and a **suggested next step** (Critical: contact within 24 h; Concern: review or check in within 3 days; Stable: routine; triage only, no treatment advice). A **patient page** with a one-line summary, the twin's profile of the patient (ECG risk, how much the twin has learned, alert setting, today against usual), trends with the usual range, status history and events, the 12-lead ECG with optional saliency shading, **mark as reviewed** with a note, and a one-page **PDF summary**. A **How it works** page explains the status, results and limits.
 
 ## Technical stack
 
@@ -122,7 +120,7 @@ The test set was scored once by `final_evaluation.py`, which writes a lock file.
 
 - **Real-world false alarms:** the locked monitor run on real PMData people (15 people, 44 person-months, 3 measures, no labelled episodes) gave **0.63** alarms per person-month, against a 0.50 budget on synthetic data.
 - **Simple-rule baseline** (validation): "resting HR ≥ usual + 10 bpm for 3 days" detects 28.8% on average, against **90.0%** for our monitor. A resting-HR-only monitor reaches 89.5%, so in our simulation the other three measures add little.
-- **Learning twin, days 0–34** (D-24; rules set before running; synthetic cohorts built from validation patients, plus real PMData; the test set was not used):
+- **Learning twin, days 0–34** (rules set before running; synthetic cohorts built from validation patients, plus real PMData; the test set was not used):
 
   | Episodes starting on days 10–28, caught within 14 days | +3 bpm | +5 bpm | +8 bpm | +12 bpm | Mean |
   |---|---|---|---|---|---|
@@ -131,7 +129,7 @@ The test set was scored once by `final_evaluation.py`, which writes a lock file.
 
   False alarms in the learning phase: 0.49 per patient-month (synthetic). On real people (PMData, first 35 days): 0.28 (low-risk setting) and 0.49 (high-risk setting) alarms per person-month, within the limits set in advance.
 - **ECG saliency sanity check:** the median correlation between the trained and an untrained network's maps is 0.11 (cut-off for showing the maps: 0.7).
-- **Tried and did not work: ECG heart age** (D-26; rules set before training). A second CNN, trained on healthy ECGs only, estimates age from the ECG to within **7.85 years** on the test set's healthy ECGs (correlation 0.80; R1 passed). But abnormal hearts did **not** look older than normal ones overall (gap −0.26 vs +0.53 years; R2 failed), so, as decided in advance, heart age is **not** shown in the app. An exploratory look suggests a signal in middle age (40–60) that is masked by the oldest patients; testing that would need new data.
+- **Tried and did not work: ECG heart age** (rules set before training). A second CNN, trained on healthy ECGs only, estimates age from the ECG to within **7.85 years** on the test set's healthy ECGs (correlation 0.80; R1 passed). But abnormal hearts did **not** look older than normal ones overall (gap −0.26 vs +0.53 years; R2 failed), so, as decided in advance, heart age is **not** shown in the app. An exploratory look suggests a signal in middle age (40–60) that is masked by the oldest patients; testing that would need new data.
 
 ---
 
@@ -175,8 +173,8 @@ Install everything with `pip install -r requirements-pipeline.txt` (adds PyTorch
 | 11 | `twin_state.py` | Tune and lock the risk-adjusted twin on validation |
 | 12 | `final_evaluation.py` | **One-time** test evaluation (locks itself) |
 | 13 | `real_data_check.py`, `baseline_rule.py`, `saliency.py` | Extra checks |
-| 14 | `learning_twin.py` | Learning twin for days 0–34: tune, check, real-data check (D-24) |
-| 15 | `export_age_data.py`, `heart_age.py` | ECG heart-age experiment (D-26, negative result) |
+| 14 | `learning_twin.py` | Learning twin for days 0–34: tune, check, real-data check |
+| 15 | `export_age_data.py`, `heart_age.py` | ECG heart-age experiment (negative result) |
 | 16 | `python -m pytest -v` | 13 integrity tests |
 
 All random steps use fixed seeds. The monitor, twin and checks reproduced exactly on a second machine.
@@ -184,7 +182,7 @@ All random steps use fixed seeds. The monitor, twin and checks reproduced exactl
 ## Repository structure
 
 ```
-├── README.md, LICENSE, DECISIONS.md, requirements.txt
+├── README.md, LICENSE, requirements.txt
 ├── *.py                      pipeline scripts (table above) and dashboard.py
 ├── .streamlit/config.toml    dashboard theme
 ├── tests/test_integrity.py   13 pytest integrity checks
@@ -194,8 +192,8 @@ All random steps use fixed seeds. The monitor, twin and checks reproduced exactl
     ├── models/               the 4 cross-fitted CNNs (+ single-model experiments)
     ├── final_test/           locked test results, predictions, ROC and calibration plots
     ├── monitor/, twin/       locked settings and validation summaries
-    ├── learning/             learning-twin settings, results and charts (D-24)
-    ├── heart_age/            ECG heart-age model and results (D-26, did not pass)
+    ├── learning/             learning-twin settings, results and charts
+    ├── heart_age/            ECG heart-age model and results (did not pass)
     ├── crossfit/, fusion/, calibration/, recipe/, wearables_sim/, real_check/, baseline/
 ```
 
@@ -228,9 +226,9 @@ All random steps use fixed seeds. The monitor, twin and checks reproduced exactl
 
 ## How the results were kept honest
 
-- Every comparison had its decision rule written down **before** it was run ([DECISIONS.md](DECISIONS.md), D-9 to D-26). Results that failed their rules are reported too (D-26).
+- Every comparison had its decision rule written down **before** it was run. Results that failed their rules are reported too.
 - All tuning used the validation set. The test set was evaluated **once**, by a script that locks itself.
-- **Disclosed slip:** during a dry run of the test script, the simulated wearable test results were seen early. No setting was changed afterwards (logged in DECISIONS.md).
+- **Disclosed slip:** during a dry run of the test script, the simulated wearable test results were seen early. No setting was changed afterwards.
 - Integrity tests confirm that no patient is in two splits, that the monitor and the learning twin never look ahead, that the learning twin leaves the locked days untouched, that the locked settings are unchanged, and that the headline numbers can be recomputed from the saved predictions.
 
 ## References
